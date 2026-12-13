@@ -1,3 +1,4 @@
+cat > app/src/main/AndroidManifest.xml <<'EOF'
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
@@ -28,5 +29,15 @@
                 android:value="User-enabled animated snowfall overlay"/>
         </service>
 
+        <service
+            android:name=".RainService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-enabled animated rain overlay"/>
+        </service>
+
     </application>
 </manifest>
+EOF

@@ -1,3 +1,4 @@
+
 package com.winterscreen.app;
 
 import android.app.*;
@@ -5,56 +6,47 @@ import android.content.*;
 import android.graphics.*;
 import android.os.*;
 import android.view.*;
-import android.widget.*;
 import java.util.*;
 
 public class SnowService extends Service {
 
-    private WindowManager wm;
-    private SnowView snowView;
+    static final String PREF = "winter_settings";
+    WindowManager wm;
+    SnowView snowView;
 
     @Override
     public void onCreate() {
         super.onCreate();
 
-        createNotification();
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel = new NotificationChannel(
+                "winter", "Winter Screen",
+                NotificationManager.IMPORTANCE_LOW);
+            getSystemService(NotificationManager.class)
+                .createNotificationChannel(channel);
+        }
 
-        startForeground(77, new Notification.Builder(this, "winter")
+        Notification n = new Notification.Builder(this, "winter")
             .setContentTitle("WINTER SCREEN")
             .setContentText("Snowfall is active ❄")
             .setSmallIcon(android.R.drawable.ic_menu_gallery)
-            .setOngoing(true)
-            .build());
+            .setOngoing(true).build();
 
-        wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        startForeground(77, n);
+
+        wm = (WindowManager)getSystemService(WINDOW_SERVICE);
         snowView = new SnowView(this);
 
-        WindowManager.LayoutParams params =
-            new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
-                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE |
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN |
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                PixelFormat.TRANSLUCENT
-            );
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+            -1, -1,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE |
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN |
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT);
 
-        wm.addView(snowView, params);
-    }
-
-    private void createNotification() {
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(
-                "winter",
-                "Winter Screen",
-                NotificationManager.IMPORTANCE_LOW
-            );
-            NotificationManager manager =
-                getSystemService(NotificationManager.class);
-            manager.createNotificationChannel(channel);
-        }
+        wm.addView(snowView, p);
     }
 
     @Override
@@ -67,90 +59,87 @@ public class SnowService extends Service {
     }
 
     @Override
-    public IBinder onBind(Intent intent) {
+    public IBinder onBind(Intent i) {
         return null;
     }
 
     class SnowView extends View {
-
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         Random random = new Random();
         ArrayList<Flake> flakes = new ArrayList<>();
 
-        class Flake {
-            float x, y, radius, speed, drift, phase;
-            int alpha;
+        int alpha = 180;
+        int amount = 100;
+        float speedMultiplier = 1f;
 
-            Flake(int width, int height) {
-                x = random.nextFloat() * width;
-                y = random.nextFloat() * height;
-                radius = 4 + random.nextFloat() * 12;
+        class Flake {
+            float x, y, r, speed, drift, phase;
+
+            Flake(int w, int h) {
+                x = random.nextFloat() * w;
+                y = random.nextFloat() * h;
+                r = 3 + random.nextFloat() * 12;
                 speed = 1 + random.nextFloat() * 3;
-                drift = 0.5f + random.nextFloat() * 1.5f;
+                drift = random.nextFloat() * 2;
                 phase = random.nextFloat() * 6.28f;
-                alpha = 130 + random.nextInt(126);
             }
         }
 
-        SnowView(Context context) {
-            super(context);
-            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        SnowView(Context c) {
+            super(c);
         }
 
         @Override
-        protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
+        protected void onDraw(Canvas c) {
+            super.onDraw(c);
 
-            int width = getWidth();
-            int height = getHeight();
+            int w = getWidth(), h = getHeight();
+            android.content.SharedPreferences pref =
+                getSharedPreferences(PREF, 0);
 
-            if (flakes.isEmpty() && width > 0) {
-                for (int i = 0; i < 65; i++) {
-                    flakes.add(new Flake(width, height));
-                }
-            }
+            alpha = pref.getInt("snow_alpha", 180);
+            amount = pref.getInt("snow_amount", 100);
+            speedMultiplier = pref.getFloat("snow_speed", 1f);
+
+            while (flakes.size() < amount && w > 0)
+                flakes.add(new Flake(w, h));
+
+            while (flakes.size() > amount)
+                flakes.remove(flakes.size() - 1);
 
             for (Flake f : flakes) {
-                f.y += f.speed;
+                f.y += f.speed * speedMultiplier;
                 f.x += (float)Math.sin(f.phase) * f.drift;
                 f.phase += 0.015f;
 
-                if (f.y > height + 30) {
+                if (f.y > h + 30) {
                     f.y = -30;
-                    f.x = random.nextFloat() * width;
+                    f.x = random.nextFloat() * w;
                 }
 
-                if (f.x < -30) f.x = width + 30;
-                if (f.x > width + 30) f.x = -30;
+                paint.setColor(Color.WHITE);
+                paint.setAlpha(alpha);
+                paint.setStyle(Paint.Style.FILL);
 
-                drawFlake(canvas, f);
+                float r = f.r;
+                for (int j = 0; j < 8; j++) {
+                    double a = j * Math.PI / 4;
+                    c.drawCircle(
+                        f.x + (float)Math.cos(a) * r * .55f,
+                        f.y + (float)Math.sin(a) * r * .55f,
+                        r * .55f, paint);
+                }
+                c.drawCircle(f.x, f.y, r * .65f, paint);
             }
 
             postInvalidateDelayed(25);
         }
-
-        private void drawFlake(Canvas canvas, Flake f) {
-            paint.setColor(Color.WHITE);
-            paint.setAlpha(f.alpha);
-            paint.setStyle(Paint.Style.FILL);
-
-            float r = f.radius;
-
-            // Пушистые снежные хлопья
-            for (int i = 0; i < 8; i++) {
-                double angle = i * Math.PI / 4;
-                float dx = (float)Math.cos(angle) * r * 0.55f;
-                float dy = (float)Math.sin(angle) * r * 0.55f;
-
-                canvas.drawCircle(
-                    f.x + dx,
-                    f.y + dy,
-                    r * 0.55f,
-                    paint
-                );
-            }
-
-            canvas.drawCircle(f.x, f.y, r * 0.65f, paint);
-        }
     }
 }
+
+
+
+
+
+
+
