@@ -6,6 +6,7 @@ import android.content.*;
 import android.graphics.*;
 import android.os.*;
 import android.view.*;
+import android.media.MediaPlayer;
 import java.util.*;
 
 public class SnowService extends Service {
@@ -13,6 +14,7 @@ public class SnowService extends Service {
     static final String PREF = "winter_settings";
     WindowManager wm;
     SnowView snowView;
+    MediaPlayer soundPlayer;
 
     @Override
     public void onCreate() {
@@ -51,6 +53,11 @@ public class SnowService extends Service {
 
     @Override
     public void onDestroy() {
+        if (soundPlayer != null) {
+            soundPlayer.stop();
+            soundPlayer.release();
+            soundPlayer = null;
+        }
         if (wm != null && snowView != null) {
             wm.removeView(snowView);
             snowView = null;
@@ -78,7 +85,7 @@ public class SnowService extends Service {
             Flake(int w, int h) {
                 x = random.nextFloat() * w;
                 y = random.nextFloat() * h;
-                r = 3 + random.nextFloat() * 12;
+                r = 1 + random.nextFloat() * 19;
                 speed = 1 + random.nextFloat() * 3;
                 drift = random.nextFloat() * 2;
                 phase = random.nextFloat() * 6.28f;
@@ -99,7 +106,8 @@ public class SnowService extends Service {
 
             alpha = pref.getInt("snow_alpha", 180);
             amount = pref.getInt("snow_amount", 100);
-            speedMultiplier = pref.getFloat("snow_speed", 1f);
+            speedMultiplier = pref.getInt("snow_speed_percent", 100) / 100f;
+            syncSound(pref.getBoolean("winter_sound", false));
 
             while (flakes.size() < amount && w > 0)
                 flakes.add(new Flake(w, h));
@@ -121,7 +129,7 @@ public class SnowService extends Service {
                 paint.setAlpha(alpha);
                 paint.setStyle(Paint.Style.FILL);
 
-                float r = f.r;
+                float r = f.r * pref.getInt("snow_size", 8) / 8f;
                 for (int j = 0; j < 8; j++) {
                     double a = j * Math.PI / 4;
                     c.drawCircle(

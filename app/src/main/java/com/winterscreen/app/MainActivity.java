@@ -1,5 +1,3 @@
-
-
 package com.winterscreen.app;
 
 import android.app.*;
@@ -22,15 +20,15 @@ public class MainActivity extends Activity {
 
         prefs = getSharedPreferences("winter_settings", 0);
 
-        getWindow().setStatusBarColor(0xFF081426);
-        getWindow().setNavigationBarColor(0xFF081426);
+        getWindow().setStatusBarColor(0xFF071426);
+        getWindow().setNavigationBarColor(0xFF071426);
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(0xFF081426);
+        scroll.setBackgroundColor(0xFF071426);
 
         layout = new LinearLayout(this);
         layout.setOrientation(1);
-        layout.setPadding(28, 35, 28, 35);
+        layout.setPadding(24, 30, 24, 30);
         scroll.addView(layout);
 
         TextView title = new TextView(this);
@@ -38,146 +36,150 @@ public class MainActivity extends Activity {
         title.setTextColor(Color.WHITE);
         title.setTextSize(29);
         title.setGravity(Gravity.CENTER);
-        title.setPadding(0, 10, 0, 5);
         layout.addView(title);
 
-        TextView sub = new TextView(this);
-        sub.setText("YOUR WEATHER ATMOSPHERE");
-        sub.setTextColor(0xFF8CCFFF);
-        sub.setTextSize(12);
-        sub.setGravity(Gravity.CENTER);
-        sub.setPadding(0, 0, 0, 30);
-        layout.addView(sub);
+        TextView subtitle = new TextView(this);
+        subtitle.setText("YOUR PERSONAL WINTER");
+        subtitle.setTextColor(0xFF70C8FF);
+        subtitle.setGravity(Gravity.CENTER);
+        subtitle.setPadding(0, 8, 0, 25);
+        layout.addView(subtitle);
 
-        addSection(
-            "❄ SNOWFALL",
-            SnowService.class,
-            "snow_alpha",
-            "snow_amount",
-            180,
-            100
-        );
+        addSection("❄ SNOW SETTINGS");
 
-        addSection(
-            "🌧 RAIN",
-            RainService.class,
-            "rain_alpha",
-            "rain_amount",
-            140,
-            120
+        addSlider("Размер снежинок", "snow_size", 8, 1, 20);
+        addSlider("Количество снега", "snow_amount", 150, 10, 300);
+        addSlider("Прозрачность", "snow_alpha", 180, 10, 255);
+        addSlider("Скорость снега", "snow_speed_percent", 100, 10, 200);
+
+        Button snowStart = button("❄ START SNOW");
+        Button snowStop = button("STOP SNOW");
+
+        snowStart.setOnClickListener(v -> startEffect(SnowService.class));
+        snowStop.setOnClickListener(v -> stopEffect(SnowService.class));
+
+        addSection("🌧 RAIN SETTINGS");
+
+        addSlider("Прозрачность дождя", "rain_alpha", 140, 10, 255);
+        addSlider("Количество капель", "rain_amount", 120, 10, 300);
+
+        Button rainStart = button("🌧 START RAIN");
+        Button rainStop = button("STOP RAIN");
+
+        rainStart.setOnClickListener(v -> startEffect(RainService.class));
+        rainStop.setOnClickListener(v -> stopEffect(RainService.class));
+
+        addSection("🔊 WINTER SOUND");
+
+        Switch sound = new Switch(this);
+        sound.setText("Звуковое сопровождение");
+        sound.setTextColor(Color.WHITE);
+        sound.setTextSize(16);
+        sound.setChecked(prefs.getBoolean("winter_sound", false));
+        sound.setPadding(0, 15, 0, 15);
+        sound.setOnCheckedChangeListener((v, checked) ->
+            prefs.edit().putBoolean("winter_sound", checked).apply()
         );
+        layout.addView(sound);
+
+
+        addSection("⭐ CREATOR & COMMUNITY");
+
+        Button support = button("⭐ ПОДДЕРЖАТЬ АВТОРА");
+        support.setOnClickListener(v ->
+            openTelegram("https://t.me/winterscreen"));
+
+        Button channel = button("📢 TELEGRAM CHANNEL");
+        channel.setOnClickListener(v ->
+            openTelegram("https://t.me/winterscreen"));
+
+        Button updates = button("🔄 ОБНОВЛЕНИЯ");
+        updates.setOnClickListener(v ->
+            openTelegram("https://t.me/winterscreen"));
 
         TextView footer = new TextView(this);
-        footer.setText("\nWINTER SCREEN 2.0\nSNOW • RAIN • NATURE");
-        footer.setTextColor(0xFF8CCFFF);
-        footer.setTextSize(13);
+        footer.setText("\nWINTER SCREEN 1.2\nSNOW • RAIN • WINTER");
+        footer.setTextColor(0xFF70C8FF);
         footer.setGravity(Gravity.CENTER);
+        footer.setPadding(0, 25, 0, 10);
         layout.addView(footer);
 
         setContentView(scroll);
     }
 
-    private void addSection(
-        String name,
-        Class<?> service,
-        String alphaKey,
-        String amountKey,
-        int defaultAlpha,
-        int defaultAmount
-    ) {
-
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(1);
-        card.setPadding(20, 20, 20, 20);
-        card.setBackgroundColor(0xFF142944);
-
-        LinearLayout.LayoutParams cp =
-            new LinearLayout.LayoutParams(-1, -2);
-        cp.setMargins(0, 10, 0, 15);
-        layout.addView(card, cp);
-
-        TextView heading = new TextView(this);
-        heading.setText(name);
-        heading.setTextColor(Color.WHITE);
-        heading.setTextSize(23);
-        card.addView(heading);
-
-        addSlider(card, "Transparency", alphaKey,
-            defaultAlpha, 255);
-
-        addSlider(card, "Effect amount", amountKey,
-            defaultAmount, 200);
-
-        Button start = new Button(this);
-        start.setText("START EFFECT");
-        card.addView(start);
-
-        Button stop = new Button(this);
-        stop.setText("STOP EFFECT");
-        card.addView(stop);
-
-        start.setOnClickListener(v -> {
-            if (!Settings.canDrawOverlays(this)) {
-                Intent i = new Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:" + getPackageName())
-                );
-                startActivity(i);
-                return;
-            }
-
-            Intent i = new Intent(this, service);
-
-            if (Build.VERSION.SDK_INT >= 26) {
-                startForegroundService(i);
-            } else {
-                startService(i);
-            }
-        });
-
-        stop.setOnClickListener(v -> {
-            stopService(new Intent(this, service));
-        });
+    void addSection(String name) {
+        TextView t = new TextView(this);
+        t.setText(name);
+        t.setTextColor(0xFF70C8FF);
+        t.setTextSize(19);
+        t.setPadding(0, 24, 0, 10);
+        layout.addView(t);
     }
 
-    private void addSlider(
-        LinearLayout card,
-        String label,
-        String key,
-        int defaultValue,
-        int max
-    ) {
-
-        TextView text = new TextView(this);
-        text.setText(label + ": " +
-            prefs.getInt(key, defaultValue));
-        text.setTextColor(0xFFB9D9FF);
-        text.setTextSize(14);
-        text.setPadding(0, 15, 0, 0);
-        card.addView(text);
+    void addSlider(String name, String key, int def, int min, int max) {
+        TextView label = new TextView(this);
+        label.setTextColor(Color.WHITE);
+        label.setTextSize(14);
+        label.setPadding(0, 12, 0, 0);
 
         SeekBar seek = new SeekBar(this);
-        seek.setMax(max);
-        seek.setProgress(prefs.getInt(key, defaultValue));
-        card.addView(seek);
+        seek.setMax(max - min);
+        seek.setProgress(prefs.getInt(key, def) - min);
+
+        label.setText(name + ": " + prefs.getInt(key, def));
 
         seek.setOnSeekBarChangeListener(
             new SeekBar.OnSeekBarChangeListener() {
-
-                @Override
-                public void onProgressChanged(
-                    SeekBar bar, int value, boolean user
-                ) {
-                    text.setText(label + ": " + value);
-                    prefs.edit().putInt(key, value).apply();
+                public void onProgressChanged(SeekBar s, int value, boolean user) {
+                    int actual = value + min;
+                    label.setText(name + ": " + actual);
+                    prefs.edit().putInt(key, actual).apply();
                 }
-
-                @Override
-                public void onStartTrackingTouch(SeekBar bar) {}
-
-                @Override
-                public void onStopTrackingTouch(SeekBar bar) {}
+                public void onStartTrackingTouch(SeekBar s) {}
+                public void onStopTrackingTouch(SeekBar s) {}
             }
         );
+
+        layout.addView(label);
+        layout.addView(seek);
+    }
+
+    Button button(String text) {
+        Button b = new Button(this);
+        b.setText(text);
+        layout.addView(b);
+        return b;
+    }
+
+
+    void openTelegram(String url) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "Не удалось открыть Telegram", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    void startEffect(Class<?> service) {
+        if (!Settings.canDrawOverlays(this)) {
+            Intent i = new Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:" + getPackageName())
+            );
+            startActivity(i);
+            return;
+        }
+
+        Intent i = new Intent(this, service);
+
+        if (Build.VERSION.SDK_INT >= 26)
+            startForegroundService(i);
+        else
+            startService(i);
+    }
+
+    void stopEffect(Class<?> service) {
+        stopService(new Intent(this, service));
     }
 }
