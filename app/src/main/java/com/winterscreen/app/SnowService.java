@@ -107,7 +107,7 @@ public class SnowService extends Service {
             alpha = pref.getInt("snow_alpha", 180);
             amount = pref.getInt("snow_amount", 100);
             speedMultiplier = pref.getInt("snow_speed_percent", 100) / 100f;
-            syncSound(pref.getBoolean("winter_sound", false));
+            SnowService.this.syncSound(pref.getBoolean("winter_sound", false));
 
             while (flakes.size() < amount && w > 0)
                 flakes.add(new Flake(w, h));
