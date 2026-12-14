@@ -51,10 +51,25 @@ public class SnowService extends Service {
         wm.addView(snowView, p);
     }
 
+    void syncSound(boolean enabled) {
+        if (enabled) {
+            if (soundPlayer == null) {
+                soundPlayer = MediaPlayer.create(this, R.raw.winter_wind);
+                if (soundPlayer != null) {
+                    soundPlayer.setLooping(true);
+                    soundPlayer.setVolume(0.35f, 0.35f);
+                    soundPlayer.start();
+                }
+            }
+        } else if (soundPlayer != null) {
+            soundPlayer.release();
+            soundPlayer = null;
+        }
+    }
+
     @Override
     public void onDestroy() {
         if (soundPlayer != null) {
-            soundPlayer.stop();
             soundPlayer.release();
             soundPlayer = null;
         }
